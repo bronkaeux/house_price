@@ -1,84 +1,75 @@
-# House price prediction (Ames, Iowa)
+# House price prediction (Kaggle: House Prices - Advanced Regression Techniques)
 
-Predicting residential sale prices from 79 house characteristics, built for the Kaggle competition
-[House Prices: Advanced Regression Techniques](https://www.kaggle.com/competitions/house-prices-advanced-regression-techniques).
+My solution for the Kaggle competition
+[House Prices - Advanced Regression Techniques](https://www.kaggle.com/competitions/house-prices-advanced-regression-techniques):
+predict the sale price of a house in Ames, Iowa from 79 features (area, quality, year built, garage, basement, etc.).
 
-**Stack:** Python, pandas, scikit-learn, XGBoost, LightGBM, CatBoost, matplotlib/seaborn.
+**Best result: 0.12652 RMSLE on the Kaggle public leaderboard (CatBoost).**
 
-## Results
+**Tools:** Python, pandas, matplotlib, seaborn, scikit-learn, XGBoost, CatBoost.
 
-All models use the same preprocessing pipeline and the same 5-fold cross-validation (fixed seed).
-The metric is RMSE on `log1p(SalePrice)`, the metric Kaggle uses (RMSLE). Lower is better.
+## What I did
 
-| Model | CV RMSLE | ± std |
-|---|---|---|
-| **Ensemble** (ElasticNet + Lasso + Ridge + GradientBoosting) | **0.1061** | |
-| ElasticNet | 0.1085 | 0.0051 |
-| Lasso | 0.1086 | 0.0048 |
-| Ridge | 0.1095 | 0.0061 |
-| GradientBoosting | 0.1100 | 0.0053 |
-| CatBoost | 0.1106 | 0.0035 |
-| XGBoost | 0.1112 | 0.0041 |
-| SVR | 0.1144 | 0.0080 |
-| LightGBM | 0.1156 | 0.0060 |
-| RandomForest | 0.1281 | 0.0064 |
+1. **EDA and data cleaning** ([`01_eda_and_cleaning`](notebooks/01_eda_and_cleaning.ipynb))
+   * looked at how each feature relates to the price and removed outliers in the training data
+     (for example, very big houses with a very low price);
+   * filled missing values: in most columns a missing value means "the house does not have it"
+     (no basement, no garage, no fireplace), so I filled them with `None` or `0`;
+     `LotFrontage` is filled with the mean for the neighbourhood;
+   * removed columns that are almost empty (`PoolQC`, `MiscFeature`, `Alley`, `Fence`);
+   * saved two versions of the cleaned data: `cleaned_df.csv` and `cleaned_df_2.csv`
+     (the second one without `GarageYrBlt` and `TotRmsAbvGrd`, which strongly correlate with other features).
+2. **Models** (one notebook per model): linear models (Ridge, Lasso, ElasticNet), SVR, decision tree,
+   random forest, AdaBoost, gradient boosting, XGBoost, CatBoost and CatBoost on PCA components.
+   For most of them I tuned the parameters with `GridSearchCV`, then trained the final model on all
+   training data and sent the predictions to Kaggle.
 
-The full table is in [`reports/cv_results.csv`](reports/cv_results.csv). The ensemble's out-of-fold mean absolute error is about **$12,300** on a median price of $163,000.
+## Results on Kaggle
 
-**Kaggle public leaderboard: 0.12735 RMSLE** for the ensemble submission.
-An earlier, less reproducible version of this project (a single CatBoost on raw prices) scored 0.12652, so the
-restructuring mainly bought reproducibility and an honest validation setup rather than a better leaderboard score.
-Cross-validation scores here are measured after removing training outliers, which is why they are lower than the leaderboard score.
+The score is RMSLE (root mean squared error between the logarithms of the real and predicted price), lower is better.
+The prediction files are in [`preds/`](preds); the number in the file name is the score.
 
-## Key findings
+| Model | Kaggle score |
+|---|---|
+| **CatBoost** | **0.12652** |
+| Gradient boosting | 0.13549 |
+| XGBoost | 0.14919 |
+| CatBoost + PCA (200 components) | 0.15056 |
+| Random forest | 0.18095 |
+| AdaBoost | 0.19552 |
+| SVR | 0.19941 |
 
-* **Overall quality and total living area drive the price.** They are the top features for every model, followed by house age, garage size and number of bathrooms.
-* **The log transform matters more than the model choice.** Prices are right-skewed; on `log1p(SalePrice)` the relationship is close to linear, so regularised linear models (ElasticNet, Lasso) match or beat gradient boosting on this small (~1,400 rows) dataset.
-* **Most missing values are not really missing.** A blank `GarageType` or `BsmtQual` means the house has no garage or basement, so these are filled with `"None"`/`0` instead of being imputed.
-* **A few outliers distort linear fits**, e.g. very large houses sold cheaply (partial sales). 23 such training rows are removed; test rows are never touched.
-* **Blending different model families helps:** linear models and boosting make different errors (error correlation ≈ 0.86), and their average beats any single model.
+## Conclusions
 
-## Approach
-
-1. **EDA** ([`notebooks/01_eda.ipynb`](notebooks/01_eda.ipynb)): target distribution, correlations, outliers, missing values.
-2. **Preprocessing** ([`src/house_price/preprocessing.py`](src/house_price/preprocessing.py)):
-   outlier removal, structural fills, dropping mostly empty and redundant columns, new features
-   (`TotalSF`, `TotalBath`, `HouseAge`, `RemodAge`, `TotalPorchSF`).
-   Everything learned from data (medians, most frequent values, one-hot categories, scaling) sits inside a
-   scikit-learn `Pipeline`, so it is fitted on training folds only and does not leak.
-3. **Modelling** ([`notebooks/02_modeling.ipynb`](notebooks/02_modeling.ipynb), [`src/house_price/models.py`](src/house_price/models.py)):
-   9 models compared on identical folds, an averaging ensemble of the 4 best, error analysis and feature importance.
+* Boosting models (CatBoost, gradient boosting, XGBoost) work best on this data.
+* The features most correlated with the price are overall quality (`OverallQual`) and living area (`GrLivArea`).
+* PCA did not help CatBoost: the score got worse.
+* What I would do next: train on `log(SalePrice)` (the competition metric is on the log of the price),
+  compare models with cross-validation on the same folds, and average the best models.
 
 ## Project structure
 
 ```
-├── data/raw/              Kaggle data: train.csv, test.csv, data_description.txt
-├── notebooks/
-│   ├── 01_eda.ipynb       exploratory analysis and cleaning decisions
-│   └── 02_modeling.ipynb  model comparison, ensemble, error analysis
-├── reports/cv_results.csv cross-validation results
-├── src/house_price/
-│   ├── preprocessing.py   loading, cleaning, feature engineering, sklearn preprocessor
-│   ├── models.py          model zoo, ensemble, cross-validation
-│   └── train.py           end-to-end script: CV table + Kaggle submission
+├── data/
+│   ├── raw/          train.csv, test.csv, data_description.txt (from Kaggle)
+│   └── processed/    cleaned data, created by 01_eda_and_cleaning
+├── notebooks/        01 - EDA and cleaning, 02-12 - models
+├── preds/            predictions that were sent to Kaggle
 └── requirements.txt
 ```
 
 ## How to run
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-
-python -m src.house_price.train  # ~1-2 min: prints the CV table, writes submissions/submission.csv
-jupyter notebook notebooks/      # or open the notebooks
+jupyter notebook
 ```
+
+Run `notebooks/01_eda_and_cleaning.ipynb` first: it creates the files in `data/processed/`.
+After that any model notebook can be run. Every notebook saves its predictions to `submissions/` (not stored in git).
 
 ## Data
 
-The data is the Ames Housing dataset compiled by Dean De Cock
-([Journal of Statistics Education, 2011](https://doi.org/10.1080/10691898.2011.11889627)),
-as distributed by Kaggle for the competition above. It is included in `data/raw/` for convenience and
-remains subject to the [competition's rules](https://www.kaggle.com/competitions/house-prices-advanced-regression-techniques/rules);
-you can also download it from the competition page. The MIT license of this repository covers the code only.
+The Ames Housing dataset by Dean De Cock, as provided by Kaggle for this competition. It is included in `data/raw/`
+for convenience and is subject to the [competition rules](https://www.kaggle.com/competitions/house-prices-advanced-regression-techniques/rules).
+The MIT license of this repository covers the code only.

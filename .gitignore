@@ -7,11 +7,10 @@ venv/
 # Jupyter
 .ipynb_checkpoints/
 
-# Model and run artefacts
+# Files created by the notebooks
+data/processed/
 catboost_info/
 submissions/
-*.pkl
-*.joblib
 
 # OS / editors
 .DS_Store
