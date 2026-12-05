@@ -1,0 +1,11 @@
+model,cv_rmsle,cv_std
+Ensemble (ElasticNet + Lasso + Ridge + GradientBoosting),0.10611,
+ElasticNet,0.10849,0.00512
+Lasso,0.10861,0.00485
+Ridge,0.10946,0.00609
+GradientBoosting,0.10997,0.0053
+CatBoost,0.11056,0.00353
+XGBoost,0.11121,0.00408
+SVR,0.1144,0.00796
+LightGBM,0.11555,0.00596
+RandomForest,0.12806,0.0064
