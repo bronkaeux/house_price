@@ -25,8 +25,10 @@ The metric is RMSE on `log1p(SalePrice)`, the metric Kaggle uses (RMSLE). Lower 
 
 The full table is in [`reports/cv_results.csv`](reports/cv_results.csv). The ensemble's out-of-fold mean absolute error is about **$12,300** on a median price of $163,000.
 
-An earlier version of this project (CatBoost trained on raw prices) scored **0.12652** on the Kaggle public leaderboard.
-Cross-validation scores here are measured after removing training outliers, so they are somewhat lower than leaderboard scores.
+**Kaggle public leaderboard: 0.12735 RMSLE** for the ensemble submission.
+An earlier, less reproducible version of this project (a single CatBoost on raw prices) scored 0.12652, so the
+restructuring mainly bought reproducibility and an honest validation setup rather than a better leaderboard score.
+Cross-validation scores here are measured after removing training outliers, which is why they are lower than the leaderboard score.
 
 ## Key findings
 
