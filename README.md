@@ -28,6 +28,8 @@ predict the sale price of a house in Ames, Iowa from 79 features (area, quality,
 
 The score is RMSLE (root mean squared error between the logarithms of the real and predicted price), lower is better.
 The prediction files are in [`preds/`](preds); the number in the file name is the score.
+The CatBoost notebook was updated after the submission (the final model now uses the parameters chosen by `GridSearchCV`),
+so its new predictions differ slightly from `preds/12652_cat.csv`.
 
 | Model | Kaggle score |
 |---|---|
